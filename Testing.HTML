@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Math Competition — Split Turn (2 pemain, 1 perangkat)</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#04051a; --bg2:#071326; --card:#071833;
+    --neon1:#60a5fa; --neon2:#7c3aed; --ok:#10b981; --bad:#fb7185;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;font-family:'Poppins',system-ui,Arial;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:#e6eef8}
+  body{display:flex;align-items:center;justify-content:center;padding:20px}
+  .app{width:100%;max-width:1200px;border-radius:14px;padding:18px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);box-shadow:0 10px 50px rgba(0,0,0,0.6);position:relative}
+  header{display:flex;justify-content:space-between;align-items:center}
+  header h1{font-size:20px}
+  .layout{display:grid;grid-template-columns:320px 1fr;gap:16px;margin-top:14px}
+  @media(max-width:980px){.layout{grid-template-columns:1fr}}
+  .panel{background:var(--card);padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+  label{display:block;margin-bottom:6px;color:#cfe8ff}
+  input,select,button{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+  .btn{background:linear-gradient(90deg,var(--neon1),var(--neon2));border:0;color:#001;font-weight:800;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:#cfe8ff}
+  .players{display:flex;gap:8px;flex-direction:column}
+  .player-row{display:flex;gap:8px;align-items:center}
+  .chip{background:rgba(255,255,255,0.03);padding:8px 12px;border-radius:999px;font-weight:700}
+  .game-area{display:flex;flex-direction:column;gap:12px}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);padding:14px;border-radius:12px}
+  .q-visual{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:10px}
+  .token{min-width:54px;padding:10px;border-radius:10px;text-align:center;font-weight:800;background:linear-gradient(90deg,rgba(255,255,255,0.02),transparent);box-shadow:0 6px 18px rgba(0,0,0,0.45)}
+  .token.op{background:linear-gradient(90deg,#ffd580,#ff9a9a);color:#111}
+  .token.num{background:linear-gradient(90deg,#bde0fe,#60a5fa)}
+  .controls{display:flex;gap:8px;align-items:center}
+  .answer{padding:12px 16px;border-radius:12px;border:2px solid rgba(255,255,255,0.04);min-width:160px;text-align:center;font-size:18px}
+  .history{max-height:240px;overflow:auto;padding:8px;background:rgba(255,255,255,0.02);border-radius:8px}
+  .row{display:flex;justify-content:space-between;padding:8px;border-radius:8px;margin-bottom:6px}
+  .row.correct{background:linear-gradient(90deg,rgba(16,185,129,0.07),transparent);border:1px solid rgba(16,185,129,0.06)}
+  .row.wrong{background:linear-gradient(90deg,rgba(239,68,68,0.06),transparent);border:1px solid rgba(239,68,68,0.06)}
+  .progress{height:12px;background:rgba(255,255,255,0.03);border-radius:999px;overflow:hidden}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--neon1),var(--neon2));width:0%}
+  #confetti{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:30}
+  footer{margin-top:10px;font-size:13px;opacity:0.8}
+</style>
+</head>
+<body>
+  <div class="app">
+    <canvas id="confetti"></canvas>
+    <header>
+      <div>
+        <h1>Math Competition — Split Turn (2 pemain, 1 perangkat)</h1>
+        <div style="font-size:13px;opacity:0.9">Bergantian di satu layar — jawaban sebanyak mungkin sampai waktu habis.</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button id="musicBtn" class="btn">Musik: On</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- left: setup & leaderboard -->
+      <div class="panel">
+        <h3>Setup Pemain & Leaderboard</h3>
+
+        <label>Nama Player 1</label>
+        <input id="p1name" placeholder="Nama Player 1 (mis. Asep)" />
+
+        <label style="margin-top:8px">Nama Player 2</label>
+        <input id="p2name" placeholder="Nama Player 2 (mis. Budi)" />
+
+        <label style="margin-top:8px">Pilih Mode</label>
+        <select id="modeSelect">
+          <option value="easy">Mudah (5 menit)</option>
+          <option value="medium">Sedang (10 menit)</option>
+          <option value="hard">Sulit (20 menit)</option>
+          <option value="extreme">Ekstreme (40 menit)</option>
+          <option value="mixed">Bilangan Campuran (60 menit)</option>
+        </select>
+
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button id="startBtn" class="btn">Mulai (Player 1 terlebih dahulu)</button>
+          <button id="swapBtn" class="btn ghost">Tukar Urutan</button>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button id="resetLB" class="btn ghost">Reset Leaderboard</button>
+          <button id="exportLB" class="btn ghost">Export CSV</button>
+        </div>
+
+        <div style="margin-top:14px">
+          <h4>Leaderboard (mode aktif)</h4>
+          <div class="card" style="padding:10px">
+            <div id="leaderboardList">Belum ada skor</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- right: game -->
+      <div class="game-area">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div class="chip">Giliran: <span id="turnLabel">-</span></div>
+              <div class="chip">Mode: <strong id="displayMode">-</strong></div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center">
+              <div class="chip">Waktu P1: <strong id="timeP1">00:00</strong></div>
+              <div class="chip">Waktu P2: <strong id="timeP2">00:00</strong></div>
+              <div class="chip">Skor P1: <strong id="scoreP1">0</strong></div>
+              <div class="chip">Skor P2: <strong id="scoreP2">0</strong></div>
+            </div>
+          </div>
+
+          <div style="height:10px"></div>
+          <div class="progress"><i id="timeBar"></i></div>
+
+          <div class="q-visual" id="qVisual">
+            <div class="token num">Tekan Mulai</div>
+          </div>
+
+          <div style="display:flex;gap:10px;align-items:center;margin-top:12px">
+            <input id="answer" class="answer" placeholder="Jawabanmu..." />
+            <button id="submitBtn" class="btn">Kirim</button>
+            <button id="skipBtn" class="btn ghost">Lewati (-2)</button>
+            <button id="endTurnBtn" class="btn ghost">Akhiri Giliran</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>Riwayat (terbaru di atas)</h4>
+          <div class="history" id="history"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <footer>Game ini berjalan sepenuhnya di browser — skor disimpan di localStorage.</footer>
+  </div>
+
+<script>
+/* CONFIG */
+const TIMES = { easy:300, medium:600, hard:1200, extreme:2400, mixed:3600 };
+const LB_KEY = 'mc_splitturn_leaderboard_v1';
+
+/* STATE */
+let state = {
+  players: ['Player 1','Player 2'],
+  names: ['',''],
+  mode: 'easy',
+  current: 0, // index (0 atau 1) giliran sekarang
+  timeLeft: [TIMES['easy'], TIMES['easy']], // per player
+  timer: null,
+  running: false,
+  uniqueSets: [new Set(), new Set()], // unique questions per player
+  score: [0,0],
+  lastQ: null,
+  musicOn: true
+};
+
+/* DOM */
+const p1name = document.getElementById('p1name');
+const p2name = document.getElementById('p2name');
+const modeSelect = document.getElementById('modeSelect');
+const startBtn = document.getElementById('startBtn');
+const swapBtn = document.getElementById('swapBtn');
+const resetLB = document.getElementById('resetLB');
+const exportLB = document.getElementById('exportLB');
+const leaderboardList = document.getElementById('leaderboardList');
+
+const turnLabel = document.getElementById('turnLabel');
+const displayMode = document.getElementById('displayMode');
+const timeP1 = document.getElementById('timeP1');
+const timeP2 = document.getElementById('timeP2');
+const scoreP1 = document.getElementById('scoreP1');
+const scoreP2 = document.getElementById('scoreP2');
+const timeBar = document.getElementById('timeBar');
+
+const qVisual = document.getElementById('qVisual');
+const answer = document.getElementById('answer');
+const submitBtn = document.getElementById('submitBtn');
+const skipBtn = document.getElementById('skipBtn');
+const endTurnBtn = document.getElementById('endTurnBtn');
+const historyEl = document.getElementById('history');
+
+const musicBtn = document.getElementById('musicBtn');
+const confettiCanvas = document.getElementById('confetti');
+
+/* AUDIO */
+let audioCtx=null, bgOsc=null, bgGain=null;
+function initAudio(){ if(audioCtx) return; audioCtx = new (window.AudioContext||window.webkitAudioContext)(); bgGain = audioCtx.createGain(); bgGain.gain.value = 0.02; bgOsc = audioCtx.createOscillator(); bgOsc.type='sine'; bgOsc.frequency.value = 220; bgOsc.connect(bgGain); bgGain.connect(audioCtx.destination); bgOsc.start(); }
+function stopAudio(){ if(!audioCtx) return; try{ bgOsc.stop(); }catch(e){} audioCtx.close(); audioCtx=null; }
+
+/* CONFETTI */
+const c = confettiCanvas; const ctx = c.getContext('2d');
+function resizeCanvas(){ c.width = document.querySelector('.app').clientWidth; c.height = document.querySelector('.app').clientHeight; }
+window.addEventListener('resize', resizeCanvas); resizeCanvas();
+let parts = [];
+function spawnConfetti(x,y,count=20){ for(let i=0;i<count;i++) parts.push({x:x||c.width/2,y:y||c.height/2,vx:(Math.random()-0.5)*6,vy:(Math.random()-6)*4,size:3+Math.random()*6,color:`hsl(${Math.random()*360},80%,60%)`}); }
+function updateConfetti(){ ctx.clearRect(0,0,c.width,c.height); for(const p of parts){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.15; ctx.fillStyle=p.color; ctx.fillRect(p.x,p.y,p.size,p.size);} parts = parts.filter(p=>p.y < c.height+50); requestAnimationFrame(updateConfetti); } updateConfetti();
+
+/* UTILS */
+function rand(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function sample(arr){ return arr[rand(0,arr.length-1)]; }
+function pad(n){ return String(n).padStart(2,'0'); }
+
+/* QUESTION GENERATORS (full-random, varied) */
+function genEasy(){ const a=rand(1,20), b=rand(1,20); const op=sample(['+','-']); const expr=`${a} ${op} ${b}`; return {expr, ans: evalExpr(expr)}; }
+function genMedium(){ const n=rand(2,3); let nums=[]; for(let i=0;i<n;i++) nums.push(rand(1,50)); let ops=[]; for(let i=0;i<n-1;i++) ops.push(sample(['+','-','*'])); let expr=''; for(let i=0;i<nums.length;i++){ if(i>0) expr += ' ' + ops[i-1] + ' '; expr += nums[i]; } if(Math.random()<0.3 && nums.length===3) expr = `(${nums[0]} ${ops[0]} ${nums[1]}) ${ops[1]} ${nums[2]}`; return {expr, ans: evalExpr(expr)}; }
+function genHard(){ const n=rand(3,4); let nums=[]; for(let i=0;i<n;i++) nums.push(rand(1,100)); let ops=[]; for(let i=0;i<n-1;i++) ops.push(sample(['+','-','*','/'])); let parts=[]; for(let i=0;i<n;i++){ parts.push(nums[i]); if(i<n-1) parts.push(ops[i]); } for(let i=0;i<parts.length;i++){ if(parts[i]==='/'){ let p=Number(parts[i-1]), q=Number(parts[i+1]); if(p%q!==0){ const mul=rand(1,6); parts[i-1]=String(q*mul); } } } const expr=parts.join(' '); return {expr, ans: evalExpr(expr)}; }
+function genExtreme(){ const n=rand(4,5); let nums=[]; for(let i=0;i<n;i++) nums.push(rand(1,200)); let ops=[]; for(let i=0;i<n-1;i++) ops.push(sample(['+','-','*','/'])); let expr=''; for(let i=0;i<n;i++){ if(i>0) expr += ' ' + ops[i-1] + ' '; expr += nums[i]; } if(Math.random()<0.6){ const s=rand(0,n-2); const e=Math.min(n-1,s+rand(1,2)); let toks=expr.split(' '); toks.splice(s*2,0,'('); toks.splice(e*2+2,0,')'); expr=toks.join(' '); } expr = fixDivisibility(expr); return {expr, ans: evalExpr(expr)}; }
+function genMixed(){ let len=rand(4,6); let cur=rand(1,20); let expr=String(cur); for(let i=0;i<len;i++){ const op=sample(['+','-','*','/']); if(op==='+'){ let b=rand(1,500); expr += ` + ${b}`; cur += b; } else if(op==='-'){ let b=rand(1,Math.max(1,cur)); expr += ` - ${b}`; cur -= b; } else if(op==='*'){ let b=rand(2,12); expr += ` * ${b}`; cur *= b; } else { const divisors=[]; for(let d=2; d<=Math.max(2,Math.abs(cur)); d++){ if(cur % d === 0) divisors.push(d); } if(divisors.length===0){ let b=rand(2,6); expr += ` * ${b}`; cur *= b; } else { let b=sample(divisors); expr += ` / ${b}`; cur /= b; } } } if(Math.random()<0.5) expr = addParens(expr); expr = expr.replace(/\*/g,' × ').replace(/\//g,' ÷ '); return {expr, ans: evalExpr(expr)}; }
+
+function addParens(e){ let toks=e.split(' '); const nums=Math.ceil(toks.length/2); if(nums<2) return e; const s=rand(0,nums-2); const eidx=Math.min(nums-1,s+rand(1,2)); toks.splice(s*2,0,'('); toks.splice(eidx*2+2,0,')'); return toks.join(' '); }
+function fixDivisibility(expr){ let toks=expr.split(' '); for(let i=0;i<toks.length;i++){ if(toks[i]==='/'){ let prevIdx=i-1,nextIdx=i+1; let prev=Number(toks[prevIdx]), next=Number(toks[nextIdx]); if(Number.isNaN(prev)||Number.isNaN(next)) continue; if(prev%next!==0){ const mul=rand(1,6); toks[prevIdx]=String(next*mul); } } } return toks.join(' '); }
+
+function evalExpr(expr){ try{ const s = expr.replace(/×/g,'*').replace(/÷/g,'/'); const fn = new Function('return ('+s+')'); const v = fn(); if(!Number.isFinite(v)) return 0; return Math.round(v*100)/100; }catch(e){ return 0; } }
+
+/* UNIQUE QUESTION GENERATOR (per player) */
+function generateUniqueForPlayer(playerIndex){
+  const tries = 300;
+  for(let i=0;i<tries;i++){
+    let q;
+    if(state.mode==='easy') q = genEasy();
+    else if(state.mode==='medium') q = genMedium();
+    else if(state.mode==='hard') q = genHard();
+    else if(state.mode==='extreme') q = genExtreme();
+    else q = genMixed();
+    const sig = q.expr.replace(/\s+/g,'');
+    if(!state.uniqueSets[playerIndex].has(sig)){
+      state.uniqueSets[playerIndex].add(sig);
+      return q;
+    }
+  }
+  // fallback: just return something
+  return genEasy();
+}
+
+/* RENDER QUESTION VISUAL */
+function renderQuestion(q){
+  qVisual.innerHTML = '';
+  const expr = q.expr.replace(/×/g,' * ').replace(/÷/g,' / ');
+  const toks = expr.split(/(\*|\/|\+|\-|\(|\))/).filter(t=>t && t.trim()).map(t=>t.trim());
+  for(const t of toks){
+    const el = document.createElement('div');
+    el.className = 'token';
+    if(['+','-','*','/'].includes(t)) { el.classList.add('op'); el.textContent = t==='*' ? '×' : t==='/' ? '÷' : t; el.style.background='linear-gradient(90deg,#ffd580,#ff9a9a)'; el.style.color='#111'; }
+    else if(t==='('||t===')'){ el.classList.add('op'); el.textContent = t; el.style.background='linear-gradient(90deg,#c7f9cc,#34d399)'; }
+    else { el.classList.add('num'); el.textContent = t; el.style.background='linear-gradient(90deg,#bde0fe,#60a5fa)'; }
+    el.style.transform = `translateY(${(Math.random()-0.5)*6}px)`;
+    qVisual.appendChild(el);
+  }
+}
+
+/* UI & GAME FLOW */
+function updateDisplayMode(){ displayMode.textContent = modeSelect.options[modeSelect.selectedIndex].text; state.mode = modeSelect.value; }
+modeSelect.addEventListener('change', ()=>{
+  updateDisplayMode();
+  // reset times
+  state.timeLeft[0] = TIMES[state.mode];
+  state.timeLeft[1] = TIMES[state.mode];
+  updateTimerDisplays();
+});
+updateDisplayMode();
+
+function updateTimerDisplays(){
+  timeP1.textContent = `${pad(Math.floor(state.timeLeft[0]/60))}:${pad(state.timeLeft[0]%60)}`;
+  timeP2.textContent = `${pad(Math.floor(state.timeLeft[1]/60))}:${pad(state.timeLeft[1]%60)}`;
+  const total = TIMES[state.mode];
+  const perc = Math.round(((total - state.timeLeft[state.current]) / total) * 100);
+  timeBar.style.width = Math.max(0,Math.min(100,perc)) + '%';
+}
+
+function setTurnLabel(){
+  turnLabel.textContent = state.names[state.current] || state.players[state.current];
+}
+
+function startTurnTimer(){
+  if(state.timer) clearInterval(state.timer);
+  state.timer = setInterval(()=>{
+    if(state.timeLeft[state.current] > 0){
+      state.timeLeft[state.current]--;
+      updateTimerDisplays();
+    } else {
+      // time up for this player
+      clearInterval(state.timer);
+      appendHistoryRow('System', `${(state.names[state.current]||state.players[state.current])} waktu habis.` );
+      endCurrentTurn(true); // auto-end because time up
+    }
+  },1000);
+}
+
+/* Actions */
+startBtn.addEventListener('click', ()=>{
+  // validate names
+  const n1 = p1name.value.trim() || 'Player 1';
+  const n2 = p2name.value.trim() || 'Player 2';
+  state.names[0]=n1; state.names[1]=n2;
+  state.mode = modeSelect.value;
+  // init
+  state.timeLeft[0] = TIMES[state.mode];
+  state.timeLeft[1] = TIMES[state.mode];
+  state.score = [0,0];
+  state.uniqueSets = [new Set(), new Set()];
+  state.lastQ = [null,null];
+  state.current = 0; // start with player1 by default
+  state.running = true;
+  updateTimerDisplays();
+  setTurnLabel();
+  updateScoresUI();
+  historyEl.innerHTML = '';
+  // generate first question for player 1
+  const q = generateUniqueForPlayer(state.current);
+  state.lastQ[state.current] = q;
+  renderQuestion(q);
+  appendHistoryRow('System', `Mulai permainan — giliran ${state.names[state.current]}.`);
+  // start timer
+  startTurnTimer();
+  if(state.musicOn) initAudio();
+});
+
+swapBtn.addEventListener('click', ()=>{
+  // swap names and scores for convenience if want player2 first
+  [state.names[0],state.names[1]] = [state.names[1],state.names[0]];
+  [state.timeLeft[0],state.timeLeft[1]] = [state.timeLeft[1],state.timeLeft[0]];
+  [state.score[0],state.score[1]] = [state.score[1],state.score[0]];
+  p1name.value = state.names[0]; p2name.value = state.names[1];
+  updateScoresUI(); updateTimerDisplays();
+});
+
+submitBtn.addEventListener('click', ()=>{
+  if(!state.running) return alert('Game belum dimulai. Tekan Mulai.');
+  const raw = answer.value.trim(); if(raw==='') return alert('Masukkan jawaban');
+  const ans = Number(raw.replace(',','.'));
+  const q = state.lastQ[state.current];
+  const correct = Number(q.ans);
+  const who = state.names[state.current] || state.players[state.current];
+  const row = document.createElement('div');
+  let isCorrect = Math.abs(ans - correct) < 1e-9;
+  if(isCorrect){
+    state.score[state.current] += 10;
+    row.className='row correct';
+    row.innerHTML = `<div><strong>${who}</strong> — ${q.expr}</div><div>Jawaban: ${ans} ✅</div>`;
+    spawnConfetti(Math.random()*c.width, Math.random()*c.height, 18);
+  } else {
+    state.score[state.current] = Math.max(0, state.score[state.current] - 5);
+    row.className='row wrong';
+    row.innerHTML = `<div><strong>${who}</strong> — ${q.expr}</div><div>Jawaban: ${ans} ❌ (Benar: ${correct})</div>`;
+  }
+  historyEl.prepend(row);
+  updateScoresUI();
+  answer.value = '';
+  // next question for same player (until they end turn)
+  const nextQ = generateUniqueForPlayer(state.current);
+  state.lastQ[state.current] = nextQ;
+  renderQuestion(nextQ);
+});
+
+skipBtn.addEventListener('click', ()=>{
+  if(!state.running) return;
+  state.score[state.current] = Math.max(0, state.score[state.current] - 2);
+  const q = state.lastQ[state.current];
+  appendHistoryRow(state.names[state.current]||state.players[state.current], `Dilewati: ${q.expr}`);
+  updateScoresUI();
+  // next question
+  const nextQ = generateUniqueForPlayer(state.current);
+  state.lastQ[state.current] = nextQ;
+  renderQuestion(nextQ);
+});
+
+endTurnBtn.addEventListener('click', ()=> endCurrentTurn(false));
+
+function endCurrentTurn(auto=false){
+  // stop current timer
+  if(state.timer) clearInterval(state.timer);
+  const who = state.names[state.current] || state.players[state.current];
+  appendHistoryRow('System', `${who} mengakhiri giliran. Skor: ${state.score[state.current]}`);
+  // switch turn
+  if(state.current === 0) state.current = 1; else state.current = 0;
+  // if both players have time 0, end game
+  if(state.timeLeft[0] <= 0 && state.timeLeft[1] <= 0){
+    finishGame();
+    return;
+  }
+  // if new current has no time, skip to finish
+  if(state.timeLeft[state.current] <= 0){
+    appendHistoryRow('System', `${state.names[state.current]||state.players[state.current]} tidak punya sisa waktu.` );
+    // check other player too; if both zero, finish; else switch back
+    if(state.timeLeft[0] <= 0 && state.timeLeft[1] <= 0) { finishGame(); return; }
+    // else keep switching until find player with remaining time
+    if(state.timeLeft[state.current] <= 0){
+      endCurrentTurn();
+      return;
+    }
+  }
+  // prepare next question for new current if none
+  if(!state.lastQ[state.current]) state.lastQ[state.current] = generateUniqueForPlayer(state.current);
+  renderQuestion(state.lastQ[state.current]);
+  setTurnLabel();
+  updateTimerDisplays();
+  // start timer for new player
+  startTurnTimer();
+}
+
+function finishGame(){
+  state.running = false;
+  if(state.timer) clearInterval(state.timer);
+  appendHistoryRow('System', 'Permainan selesai untuk kedua pemain.');
+  // show final summary and save to leaderboard
+  const n1 = state.names[0] || state.players[0];
+  const n2 = state.names[1] || state.players[1];
+  alert(`Game selesai!\n${n1}: ${state.score[0]} \n${n2}: ${state.score[1]}`);
+  // save to leaderboard
+  addScoreToLB(state.mode, n1, state.score[0]);
+  addScoreToLB(state.mode, n2, state.score[1]);
+  renderLB();
+}
+
+function updateScoresUI(){
+  scoreP1.textContent = state.score[0];
+  scoreP2.textContent = state.score[1];
+}
+
+/* HISTORY helper */
+function appendHistoryRow(who, text){
+  const row = document.createElement('div');
+  row.className='row';
+  row.innerHTML = `<div><strong>${who}</strong></div><div>${text}</div>`;
+  historyEl.prepend(row);
+  if(historyEl.childElementCount>500) historyEl.removeChild(historyEl.lastChild);
+}
+
+/* LEADERBOARD (localStorage) */
+function loadLB(){ return JSON.parse(localStorage.getItem(LB_KEY) || '{}'); }
+function saveLB(obj){ localStorage.setItem(LB_KEY, JSON.stringify(obj)); }
+function addScoreToLB(mode,name,score){
+  if(!name) return;
+  const lb = loadLB();
+  if(!lb[mode]) lb[mode] = {};
+  if(!lb[mode][name]) lb[mode][name] = 0;
+  lb[mode][name] += Number(score);
+  saveLB(lb);
+}
+function renderLB(){
+  const lb = loadLB();
+  const data = lb[state.mode] || {};
+  const arr = Object.entries(data).sort((a,b)=>b[1]-a[1]);
+  if(arr.length === 0){ leaderboardList.innerHTML = '<div style="opacity:0.8">Belum ada skor</div>'; return; }
+  leaderboardList.innerHTML = arr.map(([n,s])=>`<div style="display:flex;justify-content:space-between;padding:6px;border-bottom:1px solid rgba(255,255,255,0.03)">${n}<strong>${s}</strong></div>`).join('');
+}
+
+resetLB.addEventListener('click', ()=>{
+  if(confirm('Yakin ingin menghapus seluruh leaderboard?')){ localStorage.removeItem(LB_KEY); renderLB(); alert('Leaderboard direset.'); }
+});
+
+exportLB.addEventListener('click', ()=>{
+  const lb = loadLB(); const rows=[['mode','name','score']]; for(const m of Object.keys(lb)){ for(const n of Object.keys(lb[m])) rows.push([m,n,lb[m][n]]); } const csv = rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n'); const blob = new Blob([csv],{type:'text/csv'}); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='leaderboard.csv'; a.click(); URL.revokeObjectURL(url);
+});
+
+/* MUSIC toggle */
+musicBtn.addEventListener('click', ()=>{
+  state.musicOn = !state.musicOn;
+  musicBtn.textContent = state.musicOn ? 'Musik: On' : 'Musik: Off';
+  if(state.musicOn) initAudio(); else stopAudio();
+});
+
+/* init */
+renderLB();
+updateTimerDisplays();
+setTurnLabel();
+
+/* helpful: allow Enter to submit answer */
+answer.addEventListener('keydown', (e)=> { if(e.key==='Enter') submitBtn.click(); });
+
+</script>
+</body>
+</html>
+
+</body>
+</html>
